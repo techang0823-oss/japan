@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027/1/30–2/4 宇治・琵琶湖・奧伊吹・大津 6天5夜自駕滑雪行程地圖（含虎航航班）</title>
+    <style>
+        /* Reset & Base Typography - Zero External CDN Dependencies */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-ocean-top: #cfe5f7;
+            --bg-ocean-mid: #dceeff;
+            --bg-ocean-bot: #c8e1f5;
+            --bg-panel: #ffffff;
+            --bg-subtle: #f8fafc;
+            --text-main: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+
+            /* Warm Winter / Ski Theme Palette */
+            --d1-color: #0d9488; /* Teal: KIX -> Uji */
+            --d2-color: #0f766e; /* Deep Teal: Uji -> Lake Biwa East -> Nagahama */
+            --d3-color: #0284c7; /* Ice Blue: Ski Day 1 */
+            --d4-color: #d97706; /* Warm Amber: Ski Day 2 */
+            --d5-color: #ea580c; /* Amber-Orange: Nagahama -> West Shore -> Otsu */
+            --d6-color: #4f46e5; /* Indigo: Otsu -> Rinku -> KIX */
+
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+            --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.11);
+            --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.16);
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Hiragino Sans", sans-serif;
+            color: var(--text-main);
+            background-color: #e2e8f0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Main Layout: Large Map-First + Collapsible Right Drawer */
+        .app-container {
+            display: flex;
+            flex-direction: row;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .map-stage {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, var(--bg-ocean-top) 0%, var(--bg-ocean-mid) 50%, var(--bg-ocean-bot) 100%);
+        }
+
+        #map-viewport {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        #map-viewport:active {
+            cursor: grabbing;
+        }
+
+        #kansai-trip-map {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .smooth-vb {
+            transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Collapsible Right Sidebar Drawer */
+        .sidebar {
+            width: 340px;
+            height: 100vh;
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border-color);
+            box-shadow: -6px 0 28px rgba(15, 23, 42, 0.08);
+            display: flex;
+            flex-direction: column;
+            z-index: 30;
+            flex-shrink: 0;
+            transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+            overflow: hidden;
+        }
+
+        .sidebar.is-collapsed {
+            width: 0;
+            border-left-width: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @media (max-width: 960px) {
+            .app-container {
+                flex-direction: column;
+            }
+            .map-stage {
+                height: 58vh;
+                width: 100%;
+            }
+            .sidebar {
+                width: 100%;
+                height: 42vh;
+                border-left: none;
+                border-top: 1px solid var(--border-color);
+                box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.09);
+                transition: height 0.3s ease, opacity 0.25s ease;
+            }
+            .sidebar.is-collapsed {
+                width: 100%;
+                height: 0;
+                border-top-width: 0;
+            }
+        }
+
+        /* Glass Floating Panels */
+        .glass {
+            background: rgba(255, 255, 255, 0.93);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(203, 213, 225, 0.85);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Top Bar Stack: Title + Flight Banner + Filter Pills */
+        .map-top-bar {
+            position: absolute;
+            top: 10px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .top-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .title-chip {
+            pointer-events: auto;
+            border-radius: 12px;
+            padding: 7px 12px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .title-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #0d9488 0%, #0284c7 60%, #0f172a 100%);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .title-text h1 {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.25;
+        }
+
+        .title-text p {
+            font-size: 10px;
+            color: #475569;
+            margin-top: 1px;
+        }
+
+        /* Flight Info Banner (Tigerair Taiwan IT210 / IT213) */
+        .flight-banner {
+            pointer-events: auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 14px;
+            padding: 6px 12px;
+            border-radius: 11px;
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.92) 0%, rgba(19, 78, 74, 0.92) 100%);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: var(--shadow-md);
+            font-size: 11px;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        .flight-leg {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .flight-badge {
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 6px;
+            letter-spacing: 0.02em;
+        }
+
+        .flight-badge.out {
+            background: #f59e0b;
+            color: #0f172a;
+        }
+
+        .flight-badge.ret {
+            background: #38bdf8;
+            color: #0f172a;
+        }
+
+        .flight-divider {
+            width: 1px;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        @media (max-width: 720px) {
+            .flight-divider { display: none; }
+            .flight-leg { white-space: normal; font-size: 10px; }
+        }
+
+        /* Filter Pill Bar */
+        .filter-bar {
+            pointer-events: auto;
+            border-radius: 11px;
+            padding: 3px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .filter-btn {
+            border: none;
+            background: transparent;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4.5px 9px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+        }
+
+        .filter-btn:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .filter-btn.active {
+            background: #0f172a;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+        }
+
+        .filter-btn[data-day="1"].active { background: var(--d1-color); }
+        .filter-btn[data-day="2"].active { background: var(--d2-color); }
+        .filter-btn[data-day="3"].active { background: var(--d3-color); }
+        .filter-btn[data-day="4"].active { background: var(--d4-color); }
+        .filter-btn[data-day="5"].active { background: var(--d5-color); }
+        .filter-btn[data-day="6"].active { background: var(--d6-color); }
+
+        .sidebar-toggle-btn {
+            pointer-events: auto;
+            border-radius: 10px;
+            padding: 6.5px 11px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #0f172a;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.18s ease;
+        }
+
+        .sidebar-toggle-btn:hover {
+            background: #f0f9ff;
+            color: #0369a1;
+        }
+
+        /* Bottom Left Legend & Alert */
+        .map-bottom-left {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 15;
+            pointer-events: none;
+            max-width: 280px;
+        }
+
+        .alert-chip {
+            border-radius: 10px;
+            padding: 5.5px 9px;
+            background: rgba(255, 247, 237, 0.95);
+            border: 1px solid #fdba74;
+            color: #9a3412;
+            font-size: 10.5px;
+            font-weight: 700;
+            box-shadow: var(--shadow-sm);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-card {
+            border-radius: 11px;
+            padding: 7px 10px;
+            font-size: 10px;
+            color: #334155;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3px 10px;
+            margin-top: 3px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .legend-line {
+            width: 12px;
+            height: 3.5px;
+            border-radius: 99px;
+            flex-shrink: 0;
+        }
+
+        /* Bottom Right Controls */
+        .map-controls {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 7px;
+            z-index: 20;
+        }
+
+        .zoom-group {
+            border-radius: 11px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ctrl-btn {
+            border: none;
+            background: transparent;
+            width: 34px;
+            height: 34px;
+            font-size: 17px;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .ctrl-btn:hover {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .zoom-divider {
+            height: 1px;
+            background: #e2e8f0;
+        }
+
+        .reset-btn {
+            border-radius: 10px;
+            padding: 6.5px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #0f172a;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.15s;
+        }
+
+        .reset-btn:hover {
+            background: #f0f9ff;
+            color: #0369a1;
+        }
+
+        /* Floating Detail Popup */
+        .detail-popup {
+            position: absolute;
+            top: 118px;
+            left: 12px;
+            width: 310px;
+            max-width: calc(100% - 24px);
+            border-radius: 14px;
+            overflow: hidden;
+            z-index: 28;
+            box-shadow: var(--shadow-lg);
+            display: none;
+        }
+
+        .detail-popup.is-open {
+            display: block;
+            animation: fade-slide 0.2s ease-out;
+        }
+
+        @keyframes fade-slide {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .popup-header {
+            padding: 10px 13px;
+            color: #ffffff;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .popup-tag {
+            font-size: 10px;
+            font-weight: 600;
+            opacity: 0.92;
+            margin-bottom: 2px;
+        }
+
+        .popup-title {
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.25;
+        }
+
+        .popup-close {
+            border: none;
+            background: rgba(255,255,255,0.22);
+            color: #ffffff;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .popup-close:hover {
+            background: rgba(255,255,255,0.38);
+        }
+
+        .popup-body {
+            padding: 11px 13px;
+            background: rgba(255, 255, 255, 0.98);
+            font-size: 11.5px;
+            color: #334155;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            line-height: 1.5;
+        }
+
+        .popup-highlight {
+            background: #f0f9ff;
+            border-left: 3px solid #0284c7;
+            padding: 6px 9px;
+            border-radius: 0 8px 8px 0;
+            font-size: 11px;
+            color: #0c4a6e;
+        }
+
+        .popup-highlight.warn {
+            background: #fff7ed;
+            border-left-color: #d97706;
+            color: #9a3412;
+        }
+
+        /* Sidebar Internals */
+        .sidebar-header {
+            padding: 13px 15px 11px;
+            background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+            color: #ffffff;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header h2 {
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .sidebar-header p {
+            font-size: 10.5px;
+            color: rgba(226, 232, 240, 0.88);
+            margin-top: 2px;
+        }
+
+        .sidebar-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: #f8fafc;
+        }
+
+        .sidebar-list::-webkit-scrollbar {
+            width: 5px;
+        }
+        .sidebar-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 99px;
+        }
+
+        .day-card {
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 9px 11px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .day-card:hover {
+            border-color: #94a3b8;
+            box-shadow: var(--shadow-md);
+        }
+
+        .day-card.active {
+            border-color: var(--active-color, #0f172a);
+            background: #f8fafc;
+            box-shadow: 0 0 0 2.5px rgba(15, 23, 42, 0.08), var(--shadow-md);
+        }
+
+        .day-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+
+        .day-pill {
+            font-size: 10px;
+            font-weight: 800;
+            color: #ffffff;
+            padding: 2px 7px;
+            border-radius: 99px;
+            white-space: nowrap;
+        }
+
+        .day-drive {
+            font-size: 10px;
+            font-weight: 700;
+            color: #334155;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        .day-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 3px;
+            line-height: 1.3;
+        }
+
+        .day-desc {
+            font-size: 11px;
+            color: #475569;
+            line-height: 1.45;
+        }
+
+        .day-meta {
+            margin-top: 5px;
+            padding-top: 5px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 10px;
+            color: #64748b;
+        }
+
+        .sidebar-footer {
+            padding: 8px 12px;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            font-size: 10px;
+            color: #475569;
+            line-height: 1.45;
+            flex-shrink: 0;
+        }
+
+        /* SVG Map Animations */
+        @keyframes dash-flow {
+            to { stroke-dashoffset: -28; }
+        }
+        .route-animated {
+            animation: dash-flow 1.15s linear infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(1); opacity: 0.72; }
+            100% { transform: scale(2.3); opacity: 0; }
+        }
+        .pin-pulse {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: pulse-ring 2.1s ease-out infinite;
+        }
+
+        .map-pin {
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.2s ease;
+            transform-box: fill-box;
+            transform-origin: center bottom;
+        }
+        .map-pin:hover {
+            transform: scale(1.16);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Main Full-Height Interactive Map -->
+    <main class="map-stage">
+        <div id="map-viewport">
+            <svg id="kansai-trip-map" viewBox="0 0 1100 820" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                    <filter id="land-shadow" x="-5%" y="-5%" width="110%" height="110%">
+                        <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#1e3a5f" flood-opacity="0.14"/>
+                    </filter>
+                    <filter id="badge-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.26"/>
+                    </filter>
+                    <pattern id="ocean-grid" width="60" height="60" patternUnits="userSpaceOnUse">
+                        <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#7dd3fc" stroke-width="0.6" stroke-opacity="0.3"/>
+                    </pattern>
+                    <pattern id="biwa-waves" width="36" height="14" patternUnits="userSpaceOnUse">
+                        <path d="M 0 7 Q 9 3 18 7 T 36 7" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity="0.38"/>
+                    </pattern>
+                    <linearGradient id="land-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#faf9f6"/>
+                        <stop offset="55%" stop-color="#f3f5f0"/>
+                        <stop offset="100%" stop-color="#ebefe6"/>
+                    </linearGradient>
+                    <linearGradient id="biwa-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#93d5fc"/>
+                        <stop offset="100%" stop-color="#60bef7"/>
+                    </linearGradient>
+                </defs>
+
+                <rect x="-600" y="-600" width="2400" height="2100" fill="url(#ocean-grid)"/>
+
+                <g id="layer-land"></g>
+                <g id="layer-highways"></g>
+                <g id="layer-boundaries"></g>
+                <g id="layer-labels"></g>
+                <g id="layer-routes"></g>
+                <g id="layer-route-badges"></g>
+                <g id="layer-pins"></g>
+            </svg>
+        </div>
+
+        <!-- Floating Top Header + Tigerair Flight Banner + Filter Pills -->
+        <div class="map-top-bar">
+            <div class="top-row">
+                <div class="title-chip glass">
+                    <span class="title-icon" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="2" x2="12" y2="22"/>
+                            <line x1="2" y1="12" x2="22" y2="12"/>
+                            <path d="m20 16-4-4 4-4"/>
+                            <path d="m4 8 4 4-4 4"/>
+                            <path d="m16 4-4 4-4-4"/>
+                            <path d="m8 20 4-4 4 4"/>
+                        </svg>
+                    </span>
+                    <div class="title-text">
+                        <h1>2027/1/30–2/4 宇治・琵琶湖・奧伊吹・大津 6天5夜自駕滑雪行程地圖（含虎航航班）</h1>
+                        <p>順時針繞琵琶湖不回頭・避開大阪市區塞車・週一週二平日奧伊吹暢滑</p>
+                    </div>
+                </div>
+
+                <button type="button" class="sidebar-toggle-btn glass" id="btn-toggle-sidebar" title="收合或展開右側行程表">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="15" y1="3" x2="15" y2="21"/>
+                    </svg>
+                    <span id="toggle-sidebar-text">收合清單</span>
+                </button>
+            </div>
+
+            <!-- Flight Schedule Summary Banner -->
+            <div class="flight-banner" aria-label="航班資訊">
+                <span class="flight-leg">
+                    <span class="flight-badge out">去程</span>
+                    <strong>2027/1/30 (六) 台灣虎航 IT210</strong>｜07:00 台北桃園 T1 → 10:25 大阪關西 T1（2h25m）
+                </span>
+                <span class="flight-divider"></span>
+                <span class="flight-leg">
+                    <span class="flight-badge ret">回程</span>
+                    <strong>2027/2/4 (四) 台灣虎航 IT213</strong>｜19:55 大阪關西 T1 → 22:30 台北桃園 T1（3h35m）
+                </span>
+            </div>
+
+            <!-- Daily Filter Pills -->
+            <div class="filter-bar glass" id="filter-bar" role="group" aria-label="天數篩選" style="width: fit-content;">
+                <button type="button" class="filter-btn active" data-day="all">全部行程</button>
+                <button type="button" class="filter-btn" data-day="1">D1</button>
+                <button type="button" class="filter-btn" data-day="2">D2</button>
+                <button type="button" class="filter-btn" data-day="3">D3</button>
+                <button type="button" class="filter-btn" data-day="4">D4</button>
+                <button type="button" class="filter-btn" data-day="5">D5</button>
+                <button type="button" class="filter-btn" data-day="6">D6</button>
+            </div>
+        </div>
+
+        <!-- Floating Detail Popup -->
+        <div id="detail-popup" class="detail-popup glass" role="dialog" aria-live="polite"></div>
+
+        <!-- Bottom Left Legend & Alert -->
+        <div class="map-bottom-left">
+            <div class="alert-chip">
+                <span>⚠</span>
+                <span>雪胎與 ETC 必備｜奧伊吹平日 B 日 ¥5,200</span>
+            </div>
+            <div class="legend-card glass">
+                <strong style="color:#0f172a;">每日路線顏色</strong>
+                <div class="legend-grid">
+                    <div class="legend-item"><span class="legend-line" style="background:var(--d1-color)"></span>D1 機場→宇治</div>
+                    <div class="legend-item"><span class="legend-line" style="background:var(--d2-color)"></span>D2 宇治→湖東</div>
+                    <div class="legend-item"><span class="legend-line" style="background:var(--d3-color)"></span>D3 奧伊吹 (一)</div>
+                    <div class="legend-item"><span class="legend-line" style="background:var(--d4-color)"></span>D4 奧伊吹 (二)</div>
+                    <div class="legend-item"><span class="legend-line" style="background:var(--d5-color)"></span>D5 湖西→大津</div>
+                    <div class="legend-item"><span class="legend-line" style="background:var(--d6-color)"></span>D6 臨空→機場</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Right Controls -->
+        <div class="map-controls">
+            <div class="zoom-group glass">
+                <button type="button" class="ctrl-btn" id="btn-zoom-in" title="放大">+</button>
+                <div class="zoom-divider"></div>
+                <button type="button" class="ctrl-btn" id="btn-zoom-out" title="縮小">−</button>
+            </div>
+            <button type="button" class="reset-btn glass" id="btn-reset-view" title="回到全覽">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+                </svg>
+                <span>回到全覽</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- Collapsible Right Itinerary Drawer -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>6天5夜 完整自駕行程表</h2>
+            <p>搭配虎航早去晚回｜點擊任一天或圖釘聚焦</p>
+        </div>
+        <div class="sidebar-list" id="sidebar-list"></div>
+        <div class="sidebar-footer">
+            <strong>提醒：</strong>奧伊吹停車 ¥1,000/天、08:00 開放，最後山路積雪多務必配<strong>雪胎</strong>；D6 16:30–17:00 還車前加滿油並保留收據。
+        </div>
+    </aside>
+</div>
+
+<script>
+    /**
+     * 1. Real Latitude/Longitude Equirectangular Projection
+     */
+    const MAP_W = 1100;
+    const MAP_H = 820;
+    const BOUNDS = {
+        minLon: 135.02,
+        maxLon: 136.64,
+        minLat: 34.25,
+        maxLat: 35.68
+    };
+
+    function project(lat, lon) {
+        const x = ((lon - BOUNDS.minLon) / (BOUNDS.maxLon - BOUNDS.minLon)) * MAP_W;
+        const y = ((BOUNDS.maxLat - lat) / (BOUNDS.maxLat - BOUNDS.minLat)) * MAP_H;
+        return [x, y];
+    }
+
+    function coordsToPath(coords, close = true) {
+        if (!coords.length) return '';
+        const pts = coords.map(([lat, lon]) => project(lat, lon));
+        let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+        for (let i = 1; i < pts.length; i++) {
+            d += ` L ${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)}`;
+        }
+        return close ? d + ' Z' : d;
+    }
+
+    /**
+     * 2. High-Precision Kansai / Kinki Coastlines, Lake Biwa & Boundaries
+     */
+    const HONSHU_POLY = [
+        [35.72, 134.92], [35.66, 135.15], [35.60, 135.24], [35.53, 135.25],
+        [35.48, 135.38], [35.52, 135.52], [35.55, 135.64], [35.60, 135.75],
+        [35.58, 135.88], [35.65, 136.02], [35.72, 136.12],
+        [35.72, 136.75], [34.18, 136.75],
+        [34.18, 135.06], [34.26, 135.10], [34.33, 135.16], [34.41, 135.28],
+        [34.46, 135.35], [34.54, 135.41], [34.62, 135.42], [34.68, 135.41],
+        [34.71, 135.32], [34.69, 135.22], [34.65, 135.12], [34.62, 135.02],
+        [34.62, 134.92]
+    ];
+
+    const AWAJI_POLY = [
+        [34.58, 135.02], [34.51, 135.02], [34.40, 134.96], [34.26, 134.86],
+        [34.24, 134.74], [34.34, 134.76], [34.46, 134.85], [34.56, 134.95]
+    ];
+
+    const BIWA_POLY = [
+        [35.48, 136.14], [35.45, 136.21], [35.40, 136.25], [35.34, 136.26],
+        [35.28, 136.24], [35.22, 136.18], [35.16, 136.11], [35.10, 136.04],
+        [35.04, 135.97], [34.98, 135.92], [34.99, 135.87], [35.05, 135.90],
+        [35.11, 135.93], [35.16, 135.93], [35.22, 135.98], [35.28, 136.02],
+        [35.35, 136.03], [35.42, 136.08], [35.47, 136.11]
+    ];
+
+    const PREF_BOUNDARIES = [
+        [[34.93, 135.40], [34.80, 135.42], [34.71, 135.38]],
+        [[35.50, 135.12], [35.32, 135.20], [35.15, 135.35], [34.93, 135.40]],
+        [[34.93, 135.40], [34.90, 135.55], [34.86, 135.69], [34.76, 135.72]],
+        [[34.76, 135.72], [34.60, 135.66], [34.45, 135.62], [34.34, 135.52]],
+        [[35.51, 135.50], [35.38, 135.62], [35.32, 135.75]],
+        [[35.32, 135.75], [35.16, 135.81], [34.98, 135.85], [34.86, 135.92]],
+        [[35.65, 136.05], [35.60, 136.22], [35.55, 136.36]],
+        [[35.55, 136.36], [35.42, 136.44], [35.26, 136.42], [35.12, 136.38]],
+        [[35.12, 136.38], [34.96, 136.32], [34.85, 136.14], [34.82, 135.98]],
+        [[34.86, 135.92], [34.76, 135.96], [34.72, 135.82], [34.76, 135.72]],
+        [[34.76, 135.96], [34.58, 136.12], [34.34, 136.16]],
+        [[34.34, 135.52], [34.28, 135.32]]
+    ];
+
+    const HIGHWAYS = [
+        { coords: [[34.4347, 135.2440], [34.58, 135.56], [34.76, 135.68], [34.8893, 135.8077], [34.99, 135.89], [35.1342, 136.0933], [35.2764, 136.2519], [35.3802, 136.2665]] }
+    ];
+
+    const PREF_LABELS = [
+        { text: '大阪府', lat: 34.62, lon: 135.54 },
+        { text: '滋賀縣', lat: 35.16, lon: 136.28 },
+        { text: '京都府', lat: 35.18, lon: 135.48 },
+        { text: '兵庫縣', lat: 34.96, lon: 135.19 },
+        { text: '奈良縣', lat: 34.46, lon: 135.86 },
+        { text: '福井縣', lat: 35.58, lon: 135.95 },
+        { text: '三重縣', lat: 34.66, lon: 136.35 },
+        { text: '岐阜縣', lat: 35.46, lon: 136.53 }
+    ];
+
+    const WATER_LABELS = [
+        { text: '琵琶湖', lat: 35.26, lon: 136.10, size: 15, opacity: 0.72 },
+        { text: '大阪灣', lat: 34.53, lon: 135.21, size: 15, opacity: 0.45 },
+        { text: '若狹灣 / 日本海', lat: 35.60, lon: 135.58, size: 12, opacity: 0.45 },
+        { text: '淡路島', lat: 34.43, lon: 134.92, size: 11, opacity: 0.55 }
+    ];
+
+    /**
+     * 3. Exact Trip Locations (Real Lat/Lng)
+     */
+    const LOCATIONS = [
+        {
+            id: 'kix',
+            num: '✈',
+            name: '關西機場 KIX T1',
+            lat: 34.4347,
+            lon: 135.2440,
+            days: [1, 6],
+            color: '#4f46e5',
+            shortLabel: '關西機場 KIX T1',
+            subLabel: 'IT210 10:25抵 / IT213 19:55飛',
+            labelPos: { dx: -16, dy: -8, anchor: 'end' },
+            dateInfo: 'D1 (1/30) 10:25 抵達取車 ／ D6 (2/4) 16:30–17:00 還車',
+            driveInfo: 'D1 約 11:45–12:00 出發往宇治（車程約 1h20m）',
+            details: '去程搭乘台灣虎航 IT210（07:00 TPE T1 → 10:25 KIX T1），入境取車務必確認雪胎與 ETC 卡。回程搭乘 IT213（19:55 KIX T1 → 22:30 TPE T1），建議 16:30–17:00 加滿油並還車。',
+            alert: '⚠ 雪胎與 ETC 卡必備｜還車前請加滿油並保留收據'
+        },
+        {
+            id: 'rinku',
+            num: '6',
+            name: '臨空城 Outlet',
+            lat: 34.4106,
+            lon: 135.2981,
+            days: [6],
+            color: '#4f46e5',
+            shortLabel: '臨空城 Outlet',
+            subLabel: 'D6 午餐與最後採買',
+            labelPos: { dx: 16, dy: 12, anchor: 'start' },
+            dateInfo: 'Day 6 (2/4 四) 返程前順遊採買',
+            driveInfo: '自大津約 1h30m → 往關西機場僅 10m',
+            details: '搭晚班機 IT213（19:55 起飛）的最佳安排！從大津退房後直接開來臨空城 Outlet 吃午餐與最後補貨，16:30 左右再開車過橋去還車超從容。',
+            alert: ''
+        },
+        {
+            id: 'uji',
+            num: '1',
+            name: '宇治',
+            lat: 34.8893,
+            lon: 135.8077,
+            days: [1, 2],
+            color: '#0d9488',
+            shortLabel: '宇治',
+            subLabel: 'D1 (1/30) 住宿・平等院抹茶街',
+            labelPos: { dx: -16, dy: 14, anchor: 'end' },
+            dateInfo: 'Day 1 (1/30 六) 下午觀光與住宿',
+            driveInfo: '自關西機場約 1h20m → D2 往近江八幡約 1h15m',
+            details: '下午抵達宇治後漫步平等院表參道、品嚐道地抹茶甜點。夜宿宇治，推薦景觀溫泉旅館「花屋敷浮舟園」或高 CP 值的「JR 宇治站前飯店」。',
+            alert: '早班機優勢：13:30 前就能到宇治，避開大阪市區塞車'
+        },
+        {
+            id: 'omihachiman',
+            num: '2',
+            name: '近江八幡（八幡堀・La Collina）',
+            lat: 35.1342,
+            lon: 136.0933,
+            days: [2],
+            color: '#0f766e',
+            shortLabel: '近江八幡',
+            subLabel: 'D2 八幡堀・La Collina 年輪蛋糕',
+            labelPos: { dx: 16, dy: 4, anchor: 'start' },
+            dateInfo: 'Day 2 (1/31 日) 上午行程',
+            driveInfo: '自宇治約 1h15m → 往彥根城約 35m',
+            details: '保存完好的江戶水鄉運河「八幡堀」，以及童話風草皮建築「La Collina 近江八幡」，現烤年輪蛋糕是必買伴手禮。',
+            alert: ''
+        },
+        {
+            id: 'hikone',
+            num: '2',
+            name: '彥根城 & 玄宮園',
+            lat: 35.2764,
+            lon: 136.2519,
+            days: [2],
+            color: '#0f766e',
+            shortLabel: '彥根城 & 玄宮園',
+            subLabel: 'D2 下午・國寶古城',
+            labelPos: { dx: 16, dy: 6, anchor: 'start' },
+            dateInfo: 'Day 2 (1/31 日) 下午行程',
+            driveInfo: '自近江八幡約 35m → 往長濱約 30m',
+            details: '日本國寶古城之一，天守閣與引進琵琶湖水的大名庭園「玄宮園」相映成趣，運氣好還能遇見彥根貓。',
+            alert: ''
+        },
+        {
+            id: 'nagahama',
+            num: '★',
+            name: '長濱／米原（黑壁廣場）',
+            lat: 35.3802,
+            lon: 136.2665,
+            days: [2, 3, 4, 5],
+            color: '#0284c7',
+            shortLabel: '長濱／米原',
+            subLabel: '1/31–2/2 連住3晚・D5 黑壁廣場',
+            labelPos: { dx: -16, dy: -8, anchor: 'end' },
+            dateInfo: 'D2–D4 (1/31–2/2) 連住 3 晚 ／ D5 上午黑壁廣場',
+            driveInfo: '往返奧伊吹單程約 45m；D5 往湖西線約 1h',
+            details: '推薦連住 3 晚「長濱琵琶湖美爵 Spa 度假酒店」，免換飯店又能泡溫泉。Day 5 退房後順遊黑壁廣場散步與體驗玻璃工藝。',
+            alert: '連住 3 晚省時省力，滑完雪回飯店泡露天溫泉超舒服！'
+        },
+        {
+            id: 'okuibuki',
+            num: '❄',
+            name: 'GRANSNOW 奧伊吹滑雪場',
+            lat: 35.4831,
+            lon: 136.3867,
+            days: [3, 4],
+            color: '#d97706',
+            shortLabel: 'GRANSNOW 奧伊吹',
+            subLabel: 'D3–D4 (2/1–2/2) 平日連滑2天',
+            labelPos: { dx: 16, dy: -4, anchor: 'start' },
+            dateInfo: 'Day 3 (2/1 一) & Day 4 (2/2 二) 平日滑雪 2 天',
+            driveInfo: '自長濱／米原開車約 45m（山路積雪多）',
+            details: '避開週末人潮，兩天皆為平日 B 日票價（大人 ¥5,200）、停車 ¥1,000/天、08:00 開放。Day 4 建議 15:00–16:00 提早下山泡湯舒緩雙腿。',
+            alert: '⚠ 平日B日 ¥5,200｜停車 ¥1,000/天｜08:00開放｜山路雪胎必備'
+        },
+        {
+            id: 'westshore',
+            num: '5',
+            name: '湖西線順遊（白鬚神社／浮御堂）',
+            lat: 35.2742,
+            lon: 136.0114,
+            days: [5],
+            color: '#ea580c',
+            shortLabel: '白鬚神社・浮御堂',
+            subLabel: 'D5 湖西線順遊',
+            labelPos: { dx: -16, dy: -4, anchor: 'end' },
+            dateInfo: 'Day 5 (2/3 三) 下午湖西線風景順遊',
+            driveInfo: '自長濱往大津順路經此（約 1h–1h15m）',
+            details: '從長濱南下大津途中，順遊矗立琵琶湖中的「白鬚神社水上大鳥居」（拍照請留在官方觀景台勿穿越國道），以及近江八景「浮御堂」。',
+            alert: ''
+        },
+        {
+            id: 'otsu',
+            num: '5',
+            name: '大津（雄琴溫泉／濱大津）',
+            lat: 35.0179,
+            lon: 135.8547,
+            days: [5, 6],
+            color: '#ea580c',
+            shortLabel: '大津',
+            subLabel: 'D5 (2/3) 住宿・三井寺／石山寺',
+            labelPos: { dx: -16, dy: -8, anchor: 'end' },
+            dateInfo: 'Day 5 (2/3 三) 住宿 ／ Day 6 (2/4 四) 上午悠閒退房',
+            driveInfo: 'D6 往臨空城 Outlet 約 1h30m',
+            details: '夜宿大津雄琴溫泉區（推薦「湯元館」或「琵琶湖綠水亭」），或濱大津湖景（「琵琶湖大津王子大飯店」）。Day 6 上午可順遊三井寺或石山寺後再去臨空城。',
+            alert: '順時針環湖最終站：泡開兩天滑雪的痠痛！'
+        }
+    ];
+
+    /**
+     * 4. Daily Route Arcs & Badges
+     */
+    const ROUTES = [
+        { day: 1, from: 'kix', to: 'uji', color: '#0d9488', bend: -0.14, label: 'D1 約1h20m', dash: '6,5' },
+        { day: 2, from: 'uji', to: 'omihachiman', color: '#0f766e', bend: -0.16, label: 'D2 約1h15m', dash: '6,5' },
+        { day: 2, from: 'omihachiman', to: 'hikone', color: '#0f766e', bend: 0.14, label: '35m', dash: '6,5' },
+        { day: 2, from: 'hikone', to: 'nagahama', color: '#0f766e', bend: 0.18, label: '30m', dash: '6,5' },
+        { day: 3, from: 'nagahama', to: 'okuibuki', color: '#0284c7', bend: -0.26, label: 'D3 約45m', dash: '8,5', thick: true },
+        { day: 4, from: 'okuibuki', to: 'nagahama', color: '#d97706', bend: 0.26, label: 'D4 約45m', dash: '8,5', thick: true },
+        { day: 5, from: 'nagahama', to: 'westshore', color: '#ea580c', bend: 0.18, label: 'D5 湖西線', dash: '6,5' },
+        { day: 5, from: 'westshore', to: 'otsu', color: '#ea580c', bend: 0.15, label: '1h–1h15m', dash: '6,5' },
+        { day: 6, from: 'otsu', to: 'rinku', color: '#4f46e5', bend: 0.20, label: 'D6 約1h30m', dash: '6,5' },
+        { day: 6, from: 'rinku', to: 'kix', color: '#4f46e5', bend: -0.22, label: '10m', dash: '5,4' }
+    ];
+
+    const ITINERARY_DAYS = [
+        {
+            day: 1,
+            badge: 'D1 1/30（六）',
+            color: '#0d9488',
+            drive: '約 1h20m',
+            title: 'IT210 抵關西 → 取車直奔宇治',
+            desc: '10:25 抵達 KIX T1，確認雪胎與 ETC 卡，約 11:45–12:00 出發。下午逛平等院表參道、吃抹茶甜點。',
+            meta: '住宿：宇治（花屋敷浮舟園 / JR 宇治站前飯店）',
+            focusIds: ['kix', 'uji']
+        },
+        {
+            day: 2,
+            badge: 'D2 1/31（日）',
+            color: '#0f766e',
+            drive: '總計約 2h20m',
+            title: '宇治 → 近江八幡 → 彥根城 → 長濱/米原',
+            desc: '依序順遊八幡堀運河、La Collina 年輪蛋糕、彥根城與玄宮園，傍晚抵達長濱基地。',
+            meta: '住宿：長濱 / 米原（連住 3 晚，推薦美爵溫泉）',
+            focusIds: ['uji', 'omihachiman', 'hikone', 'nagahama']
+        },
+        {
+            day: 3,
+            badge: 'D3 2/1（一）',
+            color: '#0284c7',
+            drive: '單程約 45m',
+            title: '【平日滑雪 Day 1】GRANSNOW 奧伊吹',
+            desc: 'B 日票價大人 ¥5,200、停車 ¥1,000/天、08:00 開放。全天暢滑關西最大粉雪場。',
+            meta: '住宿：長濱 / 米原（連住第 2 晚）',
+            focusIds: ['nagahama', 'okuibuki']
+        },
+        {
+            day: 4,
+            badge: 'D4 2/2（二）',
+            color: '#d97706',
+            drive: '單程約 45m',
+            title: '【平日滑雪 Day 2】GRANSNOW 奧伊吹',
+            desc: '搶滑清晨粉雪，建議 15:00–16:00 提早下山泡湯舒緩，避免天黑開結冰山路。',
+            meta: '住宿：長濱 / 米原（連住第 3 晚）',
+            focusIds: ['nagahama', 'okuibuki']
+        },
+        {
+            day: 5,
+            badge: 'D5 2/3（三）',
+            color: '#ea580c',
+            drive: '約 1h–1h15m',
+            title: '黑壁廣場 → 湖西線（白鬚／浮御堂）→ 大津',
+            desc: '上午逛長濱黑壁廣場玻璃工藝，下午沿湖西線南下順遊水上大鳥居與浮御堂，晚上大津泡湯。',
+            meta: '住宿：大津雄琴溫泉（湯元館／綠水亭）或大津王子',
+            focusIds: ['nagahama', 'westshore', 'otsu']
+        },
+        {
+            day: 6,
+            badge: 'D6 2/4（四）',
+            color: '#4f46e5',
+            drive: '約 1h40m',
+            title: '大津 → 臨空城 Outlet → IT213 返台',
+            desc: '上午悠閒退房（可順遊三井寺／石山寺），至臨空城午餐採買。16:30–17:00 還車，搭 19:55 IT213（22:30 抵台）。',
+            meta: '晚班機超充實收尾！還車前加滿油留收據',
+            focusIds: ['otsu', 'rinku', 'kix']
+        }
+    ];
+
+    /**
+     * 5. SVG Rendering Helpers & State
+     */
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    function createEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+            el.setAttribute(k, v);
+        }
+        return el;
+    }
+
+    const svgEl = document.getElementById('kansai-trip-map');
+    const gLand = document.getElementById('layer-land');
+    const gHighways = document.getElementById('layer-highways');
+    const gBounds = document.getElementById('layer-boundaries');
+    const gLabels = document.getElementById('layer-labels');
+    const gRoutes = document.getElementById('layer-routes');
+    const gBadges = document.getElementById('layer-route-badges');
+    const gPins = document.getElementById('layer-pins');
+
+    let selectedDay = 'all';
+    const DEFAULT_VB = { x: 0, y: 0, w: MAP_W, h: MAP_H };
+    let vb = { ...DEFAULT_VB };
+
+    function applyViewBox(animate = false) {
+        if (animate) {
+            svgEl.classList.add('smooth-vb');
+            setTimeout(() => svgEl.classList.remove('smooth-vb'), 460);
+        }
+        svgEl.setAttribute('viewBox', `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);
+    }
+
+    function drawBaseMap() {
+        gLand.appendChild(createEl('path', {
+            d: coordsToPath(HONSHU_POLY),
+            fill: 'url(#land-grad)',
+            stroke: '#94a3b8',
+            'stroke-width': 1.4,
+            filter: 'url(#land-shadow)'
+        }));
+
+        gLand.appendChild(createEl('path', {
+            d: coordsToPath(AWAJI_POLY),
+            fill: 'url(#land-grad)',
+            stroke: '#94a3b8',
+            'stroke-width': 1.2,
+            filter: 'url(#land-shadow)'
+        }));
+
+        gLand.appendChild(createEl('path', {
+            d: coordsToPath(BIWA_POLY),
+            fill: 'url(#biwa-grad)',
+            stroke: '#38bdf8',
+            'stroke-width': 1.4
+        }));
+        gLand.appendChild(createEl('path', {
+            d: coordsToPath(BIWA_POLY),
+            fill: 'url(#biwa-waves)',
+            'pointer-events': 'none'
+        }));
+
+        HIGHWAYS.forEach(hw => {
+            gHighways.appendChild(createEl('path', {
+                d: coordsToPath(hw.coords, false),
+                fill: 'none',
+                stroke: '#94a3b8',
+                'stroke-width': 1.8,
+                'stroke-opacity': 0.35,
+                'stroke-dasharray': '7,5'
+            }));
+        });
+
+        PREF_BOUNDARIES.forEach(line => {
+            gBounds.appendChild(createEl('path', {
+                d: coordsToPath(line, false),
+                fill: 'none',
+                stroke: '#cbd5e1',
+                'stroke-width': 1.2,
+                'stroke-dasharray': '5,4'
+            }));
+        });
+
+        PREF_LABELS.forEach(lbl => {
+            const [x, y] = project(lbl.lat, lbl.lon);
+            const t = createEl('text', {
+                x: x.toFixed(1),
+                y: y.toFixed(1),
+                fill: '#94a3b8',
+                'font-size': '14',
+                'font-weight': '700',
+                'letter-spacing': '0.14em',
+                'text-anchor': 'middle',
+                'pointer-events': 'none'
+            });
+            t.textContent = lbl.text;
+            gLabels.appendChild(t);
+        });
+
+        WATER_LABELS.forEach(lbl => {
+            const [x, y] = project(lbl.lat, lbl.lon);
+            const t = createEl('text', {
+                x: x.toFixed(1),
+                y: y.toFixed(1),
+                fill: '#0284c7',
+                'fill-opacity': lbl.opacity,
+                'font-size': lbl.size,
+                'font-weight': '800',
+                'letter-spacing': '0.2em',
+                'text-anchor': 'middle',
+                'pointer-events': 'none'
+            });
+            t.textContent = lbl.text;
+            gLabels.appendChild(t);
+        });
+    }
+
+    function getCurvedArc(p1, p2, bend) {
+        const mx = (p1[0] + p2[0]) / 2;
+        const my = (p1[1] + p2[1]) / 2;
+        const dx = p2[0] - p1[0];
+        const dy = p2[1] - p1[1];
+        const cx = mx - dy * bend;
+        const cy = my + dx * bend;
+        const midX = 0.25 * p1[0] + 0.5 * cx + 0.25 * p2[0];
+        const midY = 0.25 * p1[1] + 0.5 * cy + 0.25 * p2[1];
+        return {
+            d: `M ${p1[0].toFixed(1)} ${p1[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`,
+            midX,
+            midY
+        };
+    }
+
+    function renderInteractiveMap() {
+        gRoutes.innerHTML = '';
+        gBadges.innerHTML = '';
+        gPins.innerHTML = '';
+
+        const locMap = {};
+        LOCATIONS.forEach(l => locMap[l.id] = l);
+
+        ROUTES.forEach(r => {
+            const isMatch = selectedDay === 'all' || Number(selectedDay) === r.day;
+            const p1 = project(locMap[r.from].lat, locMap[r.from].lon);
+            const p2 = project(locMap[r.to].lat, locMap[r.to].lon);
+            const { d, midX, midY } = getCurvedArc(p1, p2, r.bend);
+
+            gRoutes.appendChild(createEl('path', {
+                d,
+                fill: 'none',
+                stroke: r.color,
+                'stroke-width': isMatch ? (r.thick ? 4.4 : 3.2) : 1.5,
+                'stroke-opacity': isMatch ? 0.94 : 0.14,
+                'stroke-dasharray': r.dash,
+                'stroke-linecap': 'round',
+                class: isMatch && (r.thick || selectedDay !== 'all') ? 'route-animated' : ''
+            }));
+
+            if (isMatch && (selectedDay !== 'all' || [1, 2, 3, 5, 6].includes(r.day))) {
+                const textLen = r.label.length * 7.2 + 16;
+                const gb = createEl('g', { filter: 'url(#badge-shadow)', 'pointer-events': 'none' });
+                gb.appendChild(createEl('rect', {
+                    x: (midX - textLen / 2).toFixed(1),
+                    y: (midY - 10).toFixed(1),
+                    width: textLen.toFixed(1),
+                    height: 20,
+                    rx: 10,
+                    fill: r.color,
+                    stroke: '#ffffff',
+                    'stroke-width': 1.2
+                }));
+                const txt = createEl('text', {
+                    x: midX.toFixed(1),
+                    y: (midY + 3.5).toFixed(1),
+                    fill: '#ffffff',
+                    'font-size': '10',
+                    'font-weight': '700',
+                    'text-anchor': 'middle'
+                });
+                txt.textContent = r.label;
+                gb.appendChild(txt);
+                gBadges.appendChild(gb);
+            }
+        });
+
+        LOCATIONS.forEach(loc => {
+            const isMatch = selectedDay === 'all' || loc.days.includes(Number(selectedDay));
+            const [px, py] = project(loc.lat, loc.lon);
+
+            const g = createEl('g', {
+                class: 'map-pin',
+                opacity: isMatch ? 1 : 0.25
+            });
+
+            if (loc.id === 'okuibuki') {
+                g.appendChild(createEl('circle', {
+                    cx: px.toFixed(1),
+                    cy: (py - 16).toFixed(1),
+                    r: 13,
+                    fill: '#d97706',
+                    class: 'pin-pulse',
+                    'pointer-events': 'none'
+                }));
+            }
+
+            g.appendChild(createEl('path', {
+                d: `M ${px} ${py} C ${px - 10} ${py - 12}, ${px - 13} ${py - 20}, ${px - 13} ${py - 25} A 13 13 0 1 1 ${px + 13} ${py - 25} C ${px + 13} ${py - 20}, ${px + 10} ${py - 12}, ${px} ${py} Z`,
+                fill: loc.color,
+                stroke: '#ffffff',
+                'stroke-width': 2.2,
+                filter: 'url(#badge-shadow)'
+            }));
+
+            const sym = createEl('text', {
+                x: px.toFixed(1),
+                y: (py - 21).toFixed(1),
+                fill: '#ffffff',
+                'font-size': loc.num === '❄' || loc.num === '✈' ? '13' : '11.5',
+                'font-weight': '800',
+                'text-anchor': 'middle',
+                'pointer-events': 'none'
+            });
+            sym.textContent = loc.num;
+            g.appendChild(sym);
+
+            const lp = loc.labelPos;
+            const nameTxt = createEl('text', {
+                x: (px + lp.dx).toFixed(1),
+                y: (py - 18 + lp.dy).toFixed(1),
+                fill: '#0f172a',
+                'font-size': loc.id === 'okuibuki' ? '13' : '11.5',
+                'font-weight': '800',
+                'text-anchor': lp.anchor,
+                stroke: '#ffffff',
+                'stroke-width': 3.6,
+                'paint-order': 'stroke'
+            });
+            nameTxt.textContent = loc.shortLabel;
+            g.appendChild(nameTxt);
+
+            const subTxt = createEl('text', {
+                x: (px + lp.dx).toFixed(1),
+                y: (py - 4 + lp.dy).toFixed(1),
+                fill: loc.id === 'okuibuki' ? '#b45309' : '#475569',
+                'font-size': '10',
+                'font-weight': '700',
+                'text-anchor': lp.anchor,
+                stroke: '#ffffff',
+                'stroke-width': 3,
+                'paint-order': 'stroke'
+            });
+            subTxt.textContent = loc.subLabel;
+            g.appendChild(subTxt);
+
+            g.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openLocationPopup(loc);
+            });
+
+            gPins.appendChild(g);
+        });
+    }
+
+    function openLocationPopup(loc) {
+        const popup = document.getElementById('detail-popup');
+        popup.innerHTML = `
+            <div class="popup-header" style="background:${loc.color}">
+                <div>
+                    <div class="popup-tag">${loc.dateInfo}</div>
+                    <div class="popup-title">${loc.name}</div>
+                </div>
+                <button type="button" class="popup-close" id="popup-close-btn" title="關閉">×</button>
+            </div>
+            <div class="popup-body">
+                <div><strong>🚗 車程：</strong>${loc.driveInfo}</div>
+                <p>${loc.details}</p>
+                ${loc.alert ? `<div class="popup-highlight ${loc.id === 'okuibuki' || loc.id === 'kix' ? 'warn' : ''}">${loc.alert}</div>` : ''}
+            </div>
+        `;
+        popup.classList.add('is-open');
+        document.getElementById('popup-close-btn').addEventListener('click', () => {
+            popup.classList.remove('is-open');
+        });
+    }
+
+    function renderSidebar() {
+        const listEl = document.getElementById('sidebar-list');
+        listEl.innerHTML = '';
+
+        ITINERARY_DAYS.forEach(item => {
+            const isActive = Number(selectedDay) === item.day;
+            const card = document.createElement('div');
+            card.className = `day-card ${isActive ? 'active' : ''}`;
+            card.style.setProperty('--active-color', item.color);
+            card.innerHTML = `
+                <div class="day-card-top">
+                    <span class="day-pill" style="background:${item.color}">${item.badge}</span>
+                    <span class="day-drive">${item.drive}</span>
+                </div>
+                <div class="day-title">${item.title}</div>
+                <div class="day-desc">${item.desc}</div>
+                <div class="day-meta">${item.meta}</div>
+            `;
+            card.addEventListener('click', () => selectDay(String(item.day)));
+            listEl.appendChild(card);
+        });
+    }
+
+    function selectDay(dayKey) {
+        selectedDay = dayKey;
+        document.getElementById('detail-popup').classList.remove('is-open');
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.day === dayKey);
+        });
+
+        if (dayKey === 'all') {
+            vb = { ...DEFAULT_VB };
+        } else {
+            const info = ITINERARY_DAYS.find(d => d.day === Number(dayKey));
+            if (info) {
+                const pts = info.focusIds.map(id => {
+                    const l = LOCATIONS.find(x => x.id === id);
+                    return project(l.lat, l.lon);
+                });
+                const xs = pts.map(p => p[0]);
+                const ys = pts.map(p => p[1]);
+                const minX = Math.min(...xs);
+                const maxX = Math.max(...xs);
+                const minY = Math.min(...ys);
+                const maxY = Math.max(...ys);
+
+                const targetW = Math.max((maxX - minX) + 420, 520);
+                const targetH = Math.max((maxY - minY) + 340, 420);
+                vb = {
+                    x: (minX + maxX) / 2 - targetW / 2,
+                    y: (minY + maxY) / 2 - targetH / 2,
+                    w: targetW,
+                    h: targetH
+                };
+            }
+        }
+
+        applyViewBox(true);
+        renderInteractiveMap();
+        renderSidebar();
+    }
+
+    /**
+     * 6. Smooth Pan / Zoom (Mouse Drag, Touch Drag, Scroll Wheel)
+     */
+    const viewport = document.getElementById('map-viewport');
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0, vbX: 0, vbY: 0 };
+
+    viewport.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        dragStart = { x: e.clientX, y: e.clientY, vbX: vb.x, vbY: vb.y };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const rect = viewport.getBoundingClientRect();
+        vb.x = dragStart.vbX - (e.clientX - dragStart.x) * (vb.w / rect.width);
+        vb.y = dragStart.vbY - (e.clientY - dragStart.y) * (vb.h / rect.height);
+        applyViewBox(false);
+    });
+
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    viewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        isDragging = true;
+        dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, vbX: vb.x, vbY: vb.y };
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        const rect = viewport.getBoundingClientRect();
+        vb.x = dragStart.vbX - (e.touches[0].clientX - dragStart.x) * (vb.w / rect.width);
+        vb.y = dragStart.vbY - (e.touches[0].clientY - dragStart.y) * (vb.h / rect.height);
+        applyViewBox(false);
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => { isDragging = false; });
+
+    function zoomBy(factor) {
+        const newW = Math.min(Math.max(vb.w * factor, 320), 1700);
+        const newH = newW * (MAP_H / MAP_W);
+        const cx = vb.x + vb.w / 2;
+        const cy = vb.y + vb.h / 2;
+        vb = { x: cx - newW / 2, y: cy - newH / 2, w: newW, h: newH };
+        applyViewBox(true);
+    }
+
+    viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomBy(e.deltaY > 0 ? 1.14 : 0.87);
+    }, { passive: false });
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => zoomBy(0.8));
+    document.getElementById('btn-zoom-out').addEventListener('click', () => zoomBy(1.25));
+    document.getElementById('btn-reset-view').addEventListener('click', () => selectDay('all'));
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectDay(btn.dataset.day));
+    });
+
+    const sidebar = document.getElementById('sidebar');
+    const toggleText = document.getElementById('toggle-sidebar-text');
+    document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        const collapsed = sidebar.classList.toggle('is-collapsed');
+        toggleText.textContent = collapsed ? '展開清單' : '收合清單';
+    });
+
+    // Initial Render
+    drawBaseMap();
+    renderInteractiveMap();
+    renderSidebar();
+</script>
+</body>
+</html>
